@@ -339,6 +339,12 @@ static u16 mode_fb_format(
     );
 }
 
+#define VBE_MODE_ATTR_SUPPORTED (1 << 0)
+#define VBE_MODE_ATTR_GRAPHICS  (1 << 4)
+#define VBE_MODE_ATTR_LINEAR_FB (1 << 7)
+#define VBE_MODE_ATTR_REQUIRED \
+    (VBE_MODE_ATTR_SUPPORTED | VBE_MODE_ATTR_GRAPHICS | VBE_MODE_ATTR_LINEAR_FB)
+
 static void fetch_all_video_modes(void)
 {
     struct super_vga_info vga_info = { 0 };
@@ -367,6 +373,12 @@ static void fetch_all_video_modes(void)
 
         memzero(&info, sizeof(info));
         if (!fetch_mode_info(mode_id, &info))
+            continue;
+
+        if ((info.attributes & VBE_MODE_ATTR_REQUIRED) != VBE_MODE_ATTR_REQUIRED)
+            continue;
+
+        if (info.framebuffer_address == 0)
             continue;
 
         fb_format = mode_fb_format(&info, mode_id, vesa_detected_major >= 3);
